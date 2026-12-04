@@ -26,4 +26,6 @@
     <color name="icPressed">#AAFFFFFF</color>
     <color name="background_nav">#aaa</color>
     <color name="WHITE">#FFFFFF</color>
+    <!-- Log lapangan: toolbar selalu putih (tema Light), merah gelap kontras >= 4.5:1 di atas putih. -->
+    <color name="log_merah">#C62828</color>
 </resources>

@@ -40,6 +40,20 @@
     <string name="tv_gallery_placeholder">Click + to add an image or a video
         to begin running the object detection.</string>
 
+    <!-- Log lapangan -->
+    <string name="log_label">Log</string>
+    <string name="log_cd_mulai">Log lapangan. Ketuk untuk mulai mencatat. Tahan untuk membuka log terakhir.</string>
+    <string name="log_cd_berhenti">Log lapangan sedang mencatat. Ketuk untuk berhenti.</string>
+    <string name="log_dialog_judul">Log lapangan</string>
+    <string name="log_bagikan_csv">Bagikan CSV</string>
+    <string name="log_bagikan_txt">Bagikan TXT</string>
+    <string name="log_tutup">Tutup</string>
+    <string name="log_belum_ada">Belum ada log lapangan.</string>
+    <string name="log_dimulai">Log dimulai.</string>
+    <string name="log_batas">Log berhenti otomatis: batas 20 MB tercapai.</string>
+    <string name="log_galat">Log berhenti: gagal menulis berkas.</string>
+    <string name="log_gagal_bagikan">Tidak dapat membagikan berkas.</string>
+
     <string-array name="delegate_spinner_titles">
         <item>CPU</item>
         <item>GPU</item>

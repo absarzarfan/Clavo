@@ -18,12 +18,21 @@ package com.google.mediapipe.examples.objectdetection
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.View
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.activity.viewModels
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import com.google.mediapipe.examples.objectdetection.utils.FieldLogShare
+import com.google.mediapipe.examples.objectdetection.utils.FieldLogStateMachine
+import com.google.mediapipe.examples.objectdetection.utils.FieldLogger
+import java.io.File
+import java.util.Locale
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.google.mediapipe.examples.objectdetection.databinding.ActivityMainBinding
@@ -67,7 +76,11 @@ class MainActivity : AppCompatActivity() {
 
         // Header "Putar" button: shown on Camera and Webcam only; its label always follows the
         // stored rotation of the active tab (also after a tab change or activity re-creation).
-        navController.addOnDestinationChangedListener { _, _, _ -> refreshRotateButton() }
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            refreshRotateButton()
+            FieldLogger.tabChanged(runCatching { resources.getResourceEntryName(destination.id) }.getOrDefault("?"))
+        }
+        setupLogButton()
         activityMainBinding.btnRotateHeader.setOnClickListener {
             val screen = navHostFragment.childFragmentManager.primaryNavigationFragment as? RotatableScreen
             if (screen != null) {
@@ -122,9 +135,116 @@ class MainActivity : AppCompatActivity() {
         activityMainBinding.btnRotateHeader.contentDescription = "Putar tampilan, $degrees derajat"
     }
 
+    // ---- Log lapangan: tombol header, penghitung waktu, dialog ekspor ----
+    private val logHandler = Handler(Looper.getMainLooper())
+    private val logTicker = object : Runnable {
+        override fun run() {
+            if (!FieldLogger.active) return
+            val s = FieldLogger.elapsedMs() / 1000
+            activityMainBinding.txtLogHeader.text = String.format(Locale.US, "%02d:%02d", s / 60, s % 60)
+            logHandler.postDelayed(this, 1000)
+        }
+    }
+
+    private val logListener = object : FieldLogger.Listener {
+        override fun onStopped(reason: FieldLogStateMachine.StopReason, csv: File, txt: File?) {
+            if (isFinishing || isDestroyed) return
+            refreshLogButton()
+            when (reason) {
+                FieldLogStateMachine.StopReason.LIMIT -> Toast.makeText(this@MainActivity, R.string.log_batas, Toast.LENGTH_LONG).show()
+                FieldLogStateMachine.StopReason.ERROR -> Toast.makeText(this@MainActivity, R.string.log_galat, Toast.LENGTH_LONG).show()
+                else -> {}
+            }
+            showLogDialog(csv)
+        }
+    }
+
+    private fun setupLogButton() {
+        FieldLogger.listener = logListener
+        activityMainBinding.btnLogHeader.setOnClickListener {
+            if (FieldLogger.active) {
+                FieldLogger.stop()
+            } else {
+                val mode = currentRotationMode()
+                val label = when (mode) {
+                    DetectionPrefs.MODE_CAMERA -> "Camera"
+                    DetectionPrefs.MODE_WEBCAM -> "Webcam"
+                    else -> null
+                }
+                val rot = if (mode != null) DetectionPrefs.getRotation(applicationContext, mode) else 0
+                if (FieldLogger.start(this, label, rot)) Toast.makeText(this, R.string.log_dimulai, Toast.LENGTH_SHORT).show()
+                refreshLogButton()
+            }
+        }
+        activityMainBinding.btnLogHeader.setOnLongClickListener {
+            if (FieldLogger.active) return@setOnLongClickListener true
+            val last = FieldLogger.latestCsv(this)
+            if (last == null) Toast.makeText(this, R.string.log_belum_ada, Toast.LENGTH_SHORT).show() else showLogDialog(last)
+            true
+        }
+        refreshLogButton()
+    }
+
+    private fun refreshLogButton() {
+        val b = activityMainBinding
+        logHandler.removeCallbacks(logTicker)
+        if (FieldLogger.active) {
+            b.imgLogHeader.setImageResource(R.drawable.ic_log_stop)
+            b.btnLogHeader.contentDescription = getString(R.string.log_cd_berhenti)
+            logTicker.run()
+        } else {
+            b.imgLogHeader.setImageResource(R.drawable.ic_log_start)
+            b.txtLogHeader.text = getString(R.string.log_label)
+            b.btnLogHeader.contentDescription = getString(R.string.log_cd_mulai)
+        }
+    }
+
+    private fun showLogDialog(csv: File) {
+        val kb = (csv.length() + 1023) / 1024
+        AlertDialog.Builder(this)
+            .setTitle(R.string.log_dialog_judul)
+            .setMessage("${csv.nameWithoutExtension}\n$kb KB")
+            .setPositiveButton(R.string.log_bagikan_csv) { _, _ -> shareLog(csv, "text/csv", false) }
+            .setNegativeButton(R.string.log_bagikan_txt) { _, _ -> shareLog(csv, "text/plain", true) }
+            .setNeutralButton(R.string.log_tutup, null)
+            .show()
+    }
+
+    // TXT dibuat dari CSV di thread latar bila belum ada; berbagi dilakukan di thread utama.
+    private fun shareLog(csv: File, mime: String, txt: Boolean) {
+        Thread {
+            val file = if (txt) FieldLogger.ensureTxt(csv) else csv
+            runOnUiThread {
+                if (file == null || isFinishing || isDestroyed) {
+                    Toast.makeText(this, R.string.log_gagal_bagikan, Toast.LENGTH_SHORT).show()
+                } else {
+                    try {
+                        FieldLogShare.share(this, file, mime)
+                    } catch (e: Exception) {
+                        Log.w("MainActivity", "share gagal: ${e.message}")
+                        Toast.makeText(this, R.string.log_gagal_bagikan, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }.start()
+    }
+
     override fun onResume() {
         super.onResume()
         refreshRotateButton()
+        FieldLogger.appResume()
+        refreshLogButton()
+    }
+
+    override fun onPause() {
+        FieldLogger.appPause()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        logHandler.removeCallbacks(logTicker)
+        if (FieldLogger.listener === logListener) FieldLogger.listener = null
+        super.onDestroy()
     }
 
     // launchMode=singleTask: a USB_DEVICE_ATTACHED while the app is open lands here instead of

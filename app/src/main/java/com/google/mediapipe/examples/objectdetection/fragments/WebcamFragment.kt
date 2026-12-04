@@ -639,6 +639,7 @@ class WebcamFragment : CameraFragment(), ObjectDetectorHelper.DetectorListener,
             }
             initialModelPath = initial.assetPath
             com.google.mediapipe.examples.objectdetection.utils.LatencyRecorder.setModel("Webcam", initial.displayName) // TEMP-ClavoLat
+            com.google.mediapipe.examples.objectdetection.utils.FieldLogger.modelSelected("Webcam", initial.displayName) // Log lapangan
 
             detectionJob?.cancel()
             if (isDetectorReady) objectDetectorHelper.release() // queued close; the new create queues behind it
@@ -787,6 +788,7 @@ class WebcamFragment : CameraFragment(), ObjectDetectorHelper.DetectorListener,
             sheet.modelStatus
         ) { model ->
             com.google.mediapipe.examples.objectdetection.utils.LatencyRecorder.setModel("Webcam", model.displayName) // TEMP-ClavoLat
+            com.google.mediapipe.examples.objectdetection.utils.FieldLogger.modelChanged("Webcam", model.displayName) // Log lapangan
             if (!isDetectorReady) return@ModelSpinnerController
             detectionJob?.cancel()
             viewLifecycleOwner.lifecycleScope.launch {
@@ -854,6 +856,7 @@ class WebcamFragment : CameraFragment(), ObjectDetectorHelper.DetectorListener,
         DetectionPrefs.setWebcamRotation(ctx, rot)
         Log.i("ClavoDet", "[Webcam] manual rotation=$rot") // TEMP-ClavoDet
         com.google.mediapipe.examples.objectdetection.utils.LatencyRecorder.setRotation("Webcam", rot) // TEMP-ClavoLat
+        com.google.mediapipe.examples.objectdetection.utils.FieldLogger.rotationChanged("Webcam", rot) // Log lapangan
         applyRotationTransform()
         _binding?.overlay?.clear()
         return rot
@@ -864,6 +867,7 @@ class WebcamFragment : CameraFragment(), ObjectDetectorHelper.DetectorListener,
     override fun onResults(resultBundle: ObjectDetectorHelper.ResultBundle) {
         if (isDetectorReady) com.google.mediapipe.examples.objectdetection.utils.ClavoDetLog.result("Webcam", resultBundle, objectDetectorHelper.threshold) // TEMP-ClavoDet
         com.google.mediapipe.examples.objectdetection.utils.LatencyRecorder.resultDelivered("Webcam", resultBundle) // TEMP-ClavoLat
+        com.google.mediapipe.examples.objectdetection.utils.FieldLogger.detection("Webcam", resultBundle) // Log lapangan (pasif)
         activity?.runOnUiThread {
             // The view may already be destroyed when this runs; never touch binding via !!.
             val b = _binding ?: return@runOnUiThread

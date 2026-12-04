@@ -266,6 +266,7 @@ class CameraFragment : Fragment(), ObjectDetectorHelper.DetectorListener,
         }
         initialModelPath = initial.assetPath
         com.google.mediapipe.examples.objectdetection.utils.LatencyRecorder.setModel("Camera", initial.displayName) // TEMP-ClavoLat
+        com.google.mediapipe.examples.objectdetection.utils.FieldLogger.modelSelected("Camera", initial.displayName) // Log lapangan
 
         // ViewModel is read here (Main, fragment attached), not from the IO thread.
         val threshold = DetectionPrefs.getThreshold(ctx, DetectionPrefs.MODE_CAMERA)
@@ -306,6 +307,7 @@ class CameraFragment : Fragment(), ObjectDetectorHelper.DetectorListener,
         ) { model ->
             initialModelPath = model.assetPath
             com.google.mediapipe.examples.objectdetection.utils.LatencyRecorder.setModel("Camera", model.displayName) // TEMP-ClavoLat
+            com.google.mediapipe.examples.objectdetection.utils.FieldLogger.modelChanged("Camera", model.displayName) // Log lapangan
             if (this::objectDetectorHelper.isInitialized &&
                 this::backgroundExecutor.isInitialized &&
                 !backgroundExecutor.isShutdown
@@ -370,6 +372,7 @@ class CameraFragment : Fragment(), ObjectDetectorHelper.DetectorListener,
         if (this::objectDetectorHelper.isInitialized) objectDetectorHelper.manualRotation = rot
         Log.i("ClavoDet", "[Camera] manual rotation=$rot") // TEMP-ClavoDet
         LatencyRecorder.setRotation("Camera", rot) // TEMP-ClavoLat
+        com.google.mediapipe.examples.objectdetection.utils.FieldLogger.rotationChanged("Camera", rot) // Log lapangan
         applySheetLock()
         applyRotationTransform()
         scheduleTransformUpdate()
@@ -629,6 +632,7 @@ class CameraFragment : Fragment(), ObjectDetectorHelper.DetectorListener,
     override fun onResults(resultBundle: ObjectDetectorHelper.ResultBundle) {
         if (this::objectDetectorHelper.isInitialized) com.google.mediapipe.examples.objectdetection.utils.ClavoDetLog.result("Camera", resultBundle, objectDetectorHelper.threshold) // TEMP-ClavoDet
         com.google.mediapipe.examples.objectdetection.utils.LatencyRecorder.resultDelivered("Camera", resultBundle) // TEMP-ClavoLat
+        com.google.mediapipe.examples.objectdetection.utils.FieldLogger.detection("Camera", resultBundle) // Log lapangan (pasif)
         activity?.runOnUiThread {
             if (_fragmentCameraBinding != null && isAdded) {
                 Log.d(TAG, "onResults dipanggil dengan ${resultBundle.results.size} hasil.")

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hanya folder log lapangan yang dapat dibagikan lewat FileProvider. -->
+<paths>
+    <external-files-path name="log_lapangan" path="log_lapangan/" />
+    <files-path name="log_lapangan_internal" path="log_lapangan/" />
+</paths>

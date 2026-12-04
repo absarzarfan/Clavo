@@ -25,6 +25,7 @@ object UsbDebugLog {
     @Synchronized
     fun ev(event: String, detail: String = "") {
         Log.i(TAG, "$event @${stamp.format(java.util.Date())} $detail".trim())
+        FieldLogger.usb(event, detail) // Log lapangan (pasif)
     }
 
     private var crashLoggerInstalled = false
